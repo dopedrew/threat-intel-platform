@@ -1,0 +1,4 @@
+# Everything else these scripts use is in the standard library. Scrapling is
+# optional: scrapling_fetch falls back to urllib when it is not installed, which
+# is what the free-feed setup here relies on.
+psycopg2-binary==2.9.10

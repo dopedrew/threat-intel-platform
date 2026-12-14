@@ -1,0 +1,13 @@
+# The Python ingestors. Separate from the app image, which is Node only.
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY ingest/python/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY ingest/python/ ./
+
+# Required: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD.
+# Optional: NVD_API_KEY (raises NVD's rate limit; the free tier works without it).
+CMD ["python", "epss_ingest.py"]

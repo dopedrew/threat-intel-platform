@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Threat intelligence platform architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f6f3ee;
+      --color-ink:     #1d1a15;
+      --color-muted:   #685e54;
+      --color-accent:  #7a592b;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Source Serif 4', serif;
+      --font-mono:     'JetBrains Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Threat Intelligence Platform</p>
+    <h1>From free feeds to a ranked list</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="tip-arch-title tip-arch-desc">
+        <title id="tip-arch-title">Threat intelligence platform architecture</title>
+        <desc id="tip-arch-desc">Public vulnerability feeds are pulled by scheduled ingestors into one PostgreSQL database, where an Express API scores and ranks each CVE for a single-page dashboard.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#685e54"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7a592b"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3d5a80"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f6f3ee"/>
+
+        <!-- ── arrows (drawn before nodes) ──────────────────────────────── -->
+        <!-- feeds -> ingestors -->
+        <line x1="216" y1="232" x2="272" y2="232" stroke="#3d5a80" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="220" y="210" width="48" height="14" fill="#f6f3ee"/>
+        <text x="244" y="221" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="8" letter-spacing="0.06em" fill="#685e54">HTTPS</text>
+
+        <!-- scheduler -> ingestors -->
+        <line x1="356" y1="136" x2="356" y2="184" stroke="#685e54" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="366" y="152" width="74" height="14" fill="#f6f3ee"/>
+        <text x="370" y="163" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="8" letter-spacing="0.06em" fill="#685e54">ON A TIMER</text>
+
+        <!-- ingestors -> postgres -->
+        <line x1="440" y1="232" x2="496" y2="232" stroke="#685e54" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="444" y="210" width="48" height="14" fill="#f6f3ee"/>
+        <text x="468" y="221" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="8" letter-spacing="0.06em" fill="#685e54">UPSERT</text>
+
+        <!-- postgres -> api (destination above: leave the side, turn once, enter the bottom edge) -->
+        <path d="M 672,232 H 792 Q 800,232 800,224 V 192" fill="none" stroke="#7a592b" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <rect x="690" y="240" width="40" height="14" fill="#f6f3ee"/>
+        <text x="710" y="251" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="8" letter-spacing="0.06em" fill="#685e54">SQL</text>
+
+        <!-- api -> single page app -->
+        <line x1="880" y1="192" x2="880" y2="272" stroke="#3d5a80" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="796" y="225" width="74" height="14" fill="#f6f3ee"/>
+        <text x="864" y="236" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="8" letter-spacing="0.06em" fill="#685e54">GET /API/*</text>
+
+        <!-- ── nodes ────────────────────────────────────────────────────── -->
+        <!-- public feeds (external) -->
+        <rect x="32" y="184" width="184" height="96" fill="#f6f3ee"/>
+        <rect x="32" y="184" width="184" height="96" rx="6" fill="#efe9e0" stroke="rgba(29,26,21,0.16)" stroke-width="1" stroke-dasharray="5,3"/>
+        <rect x="44" y="196" width="54" height="13" rx="2" fill="rgba(29,26,21,0.06)"/>
+        <text x="50" y="205" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="7" font-weight="500" letter-spacing="0.18em" fill="#706459">PUBLIC</text>
+        <text x="44" y="230" font-family="'Inter', system-ui, sans-serif" font-size="13" font-weight="600" fill="#1d1a15">Free feeds</text>
+        <text x="44" y="247" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">KEV · NVD · EPSS · CWE</text>
+        <text x="44" y="262" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">Exploit-DB · Metasploit</text>
+
+        <!-- scheduler -->
+        <rect x="272" y="64" width="168" height="72" fill="#f6f3ee"/>
+        <rect x="272" y="64" width="168" height="72" rx="6" fill="#f6f3ee" stroke="rgba(29,26,21,0.16)" stroke-width="1"/>
+        <rect x="284" y="76" width="66" height="13" rx="2" fill="rgba(29,26,21,0.06)"/>
+        <text x="290" y="85" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="7" font-weight="500" letter-spacing="0.18em" fill="#706459">SCHEDULE</text>
+        <text x="284" y="110" font-family="'Inter', system-ui, sans-serif" font-size="13" font-weight="600" fill="#1d1a15">Job runner</text>
+        <text x="284" y="126" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">cron or systemd timers</text>
+
+        <!-- ingestors -->
+        <rect x="272" y="184" width="168" height="96" fill="#f6f3ee"/>
+        <rect x="272" y="184" width="168" height="96" rx="6" fill="#f6f3ee" stroke="rgba(29,26,21,0.16)" stroke-width="1"/>
+        <rect x="284" y="196" width="54" height="13" rx="2" fill="rgba(29,26,21,0.06)"/>
+        <text x="290" y="205" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="7" font-weight="500" letter-spacing="0.18em" fill="#706459">INGEST</text>
+        <text x="284" y="230" font-family="'Inter', system-ui, sans-serif" font-size="13" font-weight="600" fill="#1d1a15">Ingestors</text>
+        <text x="284" y="247" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">python + node,</text>
+        <text x="284" y="262" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">one per source</text>
+
+        <!-- postgres (store) -->
+        <rect x="496" y="184" width="176" height="96" fill="#f6f3ee"/>
+        <rect x="496" y="184" width="176" height="96" rx="6" fill="#efe9e0" stroke="rgba(29,26,21,0.16)" stroke-width="1"/>
+        <rect x="508" y="196" width="46" height="13" rx="2" fill="rgba(29,26,21,0.06)"/>
+        <text x="514" y="205" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="7" font-weight="500" letter-spacing="0.18em" fill="#706459">STORE</text>
+        <text x="508" y="230" font-family="'Inter', system-ui, sans-serif" font-size="13" font-weight="600" fill="#1d1a15">PostgreSQL 16</text>
+        <text x="508" y="247" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">one row per CVE,</text>
+        <text x="508" y="262" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">every source adds to it</text>
+
+        <!-- api (focal) -->
+        <rect x="728" y="96" width="200" height="96" fill="#f6f3ee"/>
+        <rect x="728" y="96" width="200" height="96" rx="6" fill="rgba(122,89,43,0.08)" stroke="#7a592b" stroke-width="1.4"/>
+        <rect x="740" y="108" width="34" height="13" rx="2" fill="#7a592b"/>
+        <text x="746" y="117" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="7" font-weight="500" letter-spacing="0.18em" fill="#f6f3ee">API</text>
+        <text x="740" y="142" font-family="'Inter', system-ui, sans-serif" font-size="13" font-weight="600" fill="#1d1a15">Express API</text>
+        <text x="740" y="159" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">priorityScore() lives here,</text>
+        <text x="740" y="174" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">in one SQL expression</text>
+
+        <!-- single page app -->
+        <rect x="728" y="272" width="200" height="96" fill="#f6f3ee"/>
+        <rect x="728" y="272" width="200" height="96" rx="6" fill="#f6f3ee" stroke="rgba(29,26,21,0.16)" stroke-width="1"/>
+        <rect x="740" y="284" width="34" height="13" rx="2" fill="rgba(29,26,21,0.06)"/>
+        <text x="746" y="293" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="7" font-weight="500" letter-spacing="0.18em" fill="#706459">UI</text>
+        <text x="740" y="318" font-family="'Inter', system-ui, sans-serif" font-size="13" font-weight="600" fill="#1d1a15">Vite single page app</text>
+        <text x="740" y="335" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">ranked list, one CVE,</text>
+        <text x="740" y="350" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">search, ATT&amp;CK matrix</text>
+
+        <!-- ── legend ───────────────────────────────────────────────────── -->
+        <line x1="32" y1="412" x2="928" y2="412" stroke="rgba(29,26,21,0.10)" stroke-width="1"/>
+        <rect x="32" y="432" width="20" height="12" rx="2" fill="#efe9e0" stroke="rgba(29,26,21,0.16)" stroke-width="1" stroke-dasharray="5,3"/>
+        <text x="60" y="442" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">external, no account needed</text>
+        <rect x="268" y="432" width="20" height="12" rx="2" fill="#f6f3ee" stroke="rgba(29,26,21,0.16)" stroke-width="1"/>
+        <text x="296" y="442" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">runs here</text>
+        <rect x="412" y="432" width="20" height="12" rx="2" fill="#efe9e0" stroke="rgba(29,26,21,0.16)" stroke-width="1"/>
+        <text x="440" y="442" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">data store</text>
+        <rect x="560" y="432" width="20" height="12" rx="2" fill="rgba(122,89,43,0.08)" stroke="#7a592b" stroke-width="1.4"/>
+        <text x="588" y="442" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="9" fill="#706459">where the scoring happens</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

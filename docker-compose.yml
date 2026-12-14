@@ -1,0 +1,104 @@
+# Free feeds only: CISA KEV, NVD, EPSS, Exploit-DB, Metasploit and CWE all work
+# without an account. Nothing here needs a paid subscription.
+#
+#   cp .env.example .env     # then edit DB_PASSWORD and CTI_API_TOKEN
+#   docker compose up -d db
+#   docker compose run --rm migrate
+#   docker compose up -d api
+#   docker compose --profile ingest run --rm kev     # and epss, cwe, exploits, nvd
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One shot: applies migrations/*.sql in order. Safe to re-run.
+  migrate:
+    build: .
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["node", "server/scripts/migrate.js"]
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    ports:
+      - "${PORT:-3010}:3010"
+    depends_on:
+      db: { condition: service_healthy }
+
+  # --- ingest (profile: ingest) ---------------------------------------------
+  # Run these on a schedule with cron, systemd timers or any job runner.
+  kev:
+    profiles: ["ingest"]
+    build: .
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["node", "ingest/kev_ingest.js"]
+
+  epss:
+    profiles: ["ingest"]
+    build: { context: ., dockerfile: Dockerfile.ingest }
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["python", "epss_ingest.py"]
+
+  nvd:
+    profiles: ["ingest"]
+    build: { context: ., dockerfile: Dockerfile.ingest }
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["python", "nvd_ingest.py"]
+
+  exploits:
+    profiles: ["ingest"]
+    build: { context: ., dockerfile: Dockerfile.ingest }
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["python", "exploit_availability.py"]
+
+  cwe:
+    profiles: ["ingest"]
+    build: { context: ., dockerfile: Dockerfile.ingest }
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["python", "cwe_ingest.py"]
+
+volumes:
+  pgdata:

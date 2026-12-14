@@ -1,0 +1,65 @@
+name: ci
+
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  scoring:
+    name: scoring tests
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: cti
+          POSTGRES_USER: cti
+          POSTGRES_PASSWORD: ci_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cti -d cti"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: cti
+      DB_USER: cti
+      DB_PASSWORD: ci_only
+      CTI_API_TOKEN: ci_only_token
+      CTI_ALLOWED_ORIGINS: http://localhost:3010
+      PGPASSWORD: ci_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+
+      - name: install server dependencies
+        run: npm ci --prefix server
+
+      - name: apply migrations
+        run: node server/scripts/migrate.js
+
+      - name: seed scoring fixtures
+        run: psql -h 127.0.0.1 -U cti -d cti -v ON_ERROR_STOP=1 -f tests/fixtures/seed.sql
+
+      - name: start the API
+        run: |
+          node server/server.js &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:3010/api/health && break
+            sleep 1
+          done
+
+      - name: scoring tests
+        run: TEST_BASE_URL=http://127.0.0.1:3010 node --test tests/scoring.test.js
+
+  secrets:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: scan the working tree and full history
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+            detect --source=/repo --redact --verbose --exit-code 1
