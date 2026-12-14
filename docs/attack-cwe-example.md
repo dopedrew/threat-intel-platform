@@ -64,10 +64,14 @@ without waiting for the patch window.
 This is the part worth being careful about, because the platform stores two
 things that look alike and are not.
 
-**Cited attribution** lives in `actor_cves`. For this CVE it is **Operation
-MidnightEclipse**, sourced from the MITRE ATT&CK campaign object, with
-references to the Volexity and Unit 42 write-ups of the zero-day exploitation.
-That is a claim someone published and MITRE cited.
+**Cited attribution** lives in `actor_cves`. For this CVE there are two
+entries. **Operation MidnightEclipse** comes from the MITRE ATT&CK campaign
+object, with references to the Volexity and Unit 42 write-ups of the zero-day
+exploitation. **Salt Typhoon** arrived with a December 2026 refresh of the
+ATT&CK data, as a `uses` relationship referenced to a SentinelOne Labs
+write-up. Each is a claim someone published and MITRE cited, and each carries
+its own references, so a reader can check the source rather than trust the
+platform.
 
 **Inferred association** lives in `linked_actors`, and it is produced by
 matching the CVE's ATT&CK techniques against actors known to use those

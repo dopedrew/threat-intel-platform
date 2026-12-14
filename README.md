@@ -91,7 +91,7 @@ matches most of the catalogue.
 [`docs/attack-cwe-example.md`](docs/attack-cwe-example.md) follows CVE-2024-3400
 from ingest to a scored, mapped record: where each field came from, how it
 reaches 100 points, its CWE and ATT&CK mapping, and the difference between the
-attribution the platform cites (Operation MidnightEclipse, from MITRE) and the
+attribution the platform cites (Operation MidnightEclipse and Salt Typhoon, from MITRE) and the
 much weaker association it infers from shared techniques. The two are kept apart
 in the schema on purpose.
 
