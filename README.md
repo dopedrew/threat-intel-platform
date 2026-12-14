@@ -62,6 +62,7 @@ docker compose --profile ingest run --rm epss       # EPSS, daily file
 docker compose --profile ingest run --rm exploits   # Exploit-DB, Metasploit
 docker compose --profile ingest run --rm cwe        # CWE catalog
 docker compose --profile ingest run --rm nvd        # NVD, slow without a key
+docker compose --profile ingest run --rm attribution  # cited CVE -> actor, from ATT&CK
 ```
 
 Run them on whatever scheduler you already have. The author's instance uses
@@ -73,11 +74,17 @@ systemd timers; cron or any job runner works the same way.
 |---|---|
 | `GET /api/vulns/priority` | what to act on first |
 | `GET /api/vulns/rank-compare` | the same population ranked by CVSS and by priority, each row carrying both ranks |
-| `GET /api/vulns/:cve_id/detail` | one CVE in full: scores, exploits, CWEs, techniques, actors |
+| `GET /api/vulns/:cve_id/detail` | one CVE in full: scores, exploits, CWEs, techniques, attribution |
 | `GET /api/stats` | corpus counts |
 | `GET /api/exposure` | CVEs matched against your own asset inventory |
 
 `GET` routes are open; writes need the bearer token in `CTI_API_TOKEN`.
+
+Two fields on that last route are easy to confuse, so they are named apart:
+`citedAttribution` holds pairings MITRE itself cites, each with a reference URL, while
+`threatActors` is inference from shared ATT&CK techniques and every row says so
+(`attributed: false`). The second is not attribution, and on a web-exploit CVE it
+matches most of the catalogue.
 
 ## Worked example
 

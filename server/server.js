@@ -1141,6 +1141,24 @@ app.get('/api/vulns/:cve_id/detail', async (req, res, next) => {
       SELECT technique_id, name, tactic, url FROM mitre_techniques
       WHERE technique_id = ANY($1) ORDER BY technique_id`, [v.technique_ids])).rows : [];
 
+    // Cited attribution: a claim someone published that MITRE cites, with a reference.
+    // Deliberately separate from the two technique-inferred lists below, which say only
+    // "this actor is documented using a technique this CVE involves" and average ~45
+    // actors per CVE. Conflating the two is how a shared-technique match gets written up
+    // as attribution.
+    const { rows: cited } = await db.query(`
+      SELECT actor_name,
+             MIN(source)                                        AS source,
+             MIN(confidence)                                    AS confidence,
+             MIN(first_seen)                                    AS first_seen,
+             ARRAY_AGG(DISTINCT evidence_type)                  AS evidence_types,
+             ARRAY_AGG(DISTINCT reference_url)
+               FILTER (WHERE reference_url IS NOT NULL)         AS references
+      FROM actor_cves
+      WHERE cve_id = $1
+      GROUP BY actor_name
+      ORDER BY actor_name`, [id]);
+
     const patch = (await db.query(
       `SELECT * FROM patch_tracker WHERE cve_id=$1 ORDER BY created_at DESC`, [id])).rows;
 
@@ -1154,7 +1172,12 @@ app.get('/api/vulns/:cve_id/detail', async (req, res, next) => {
       cwes,
       techniques,
       sigmaRules: sigma,
-      threatActors: actors,
+      citedAttribution: cited,
+      // Same rows as before, with the basis spelled out so a consumer cannot read
+      // them as attribution. `linked_actors` on the vulnerability itself is the same
+      // kind of inference, by via_techniques.
+      threatActors: actors.map(a => ({ ...a, attributed: false,
+                                       basis: 'shared ATT&CK technique, not attribution' })),
       assets,
       patchTracker: patch,
       ipClassifications: ipps,

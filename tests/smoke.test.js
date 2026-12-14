@@ -173,6 +173,24 @@ test('GET /api/vulns/epss sorted by epss desc', async () => {
   }
 });
 
+test('GET /api/vulns/:cve_id/detail separates cited attribution from inference', async () => {
+  const r = await get('/api/vulns/CVE-2024-3400/detail');
+  assert.equal(r.status, 200);
+  assertHas(r.body, ['citedAttribution', 'threatActors'], 'detail');
+  // Cited attribution is a published claim with a reference. Needs the attribution
+  // ingest to have run; on an instance without it the list is empty, which is correct.
+  for (const c of r.body.citedAttribution) {
+    assertHas(c, ['actor_name', 'source', 'confidence', 'evidence_types', 'references'],
+      'cited row');
+    assert.ok(c.references.length, 'cited attribution must carry a reference');
+  }
+  // The inferred list must say so on every row, or a reader takes it for attribution.
+  for (const a of r.body.threatActors) {
+    assert.equal(a.attributed, false);
+    assert.match(a.basis, /not attribution/);
+  }
+});
+
 test('GET /api/vulns/:cve_id returns 404 on bogus id', async () => {
   const r = await get('/api/vulns/CVE-9999-99999');
   assert.equal(r.status, 404);

@@ -52,6 +52,9 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: 5432
+      # The image installs node modules under server/, and this script lives in
+      # ingest/, so it needs to be told where to resolve pg and dotenv from.
+      NODE_PATH: /app/server/node_modules
     depends_on:
       db: { condition: service_healthy }
     command: ["node", "ingest/kev_ingest.js"]
@@ -88,6 +91,19 @@ services:
     depends_on:
       db: { condition: service_healthy }
     command: ["python", "exploit_availability.py"]
+
+  # Cited CVE -> actor attribution from the MITRE ATT&CK bundle. Separate from the
+  # technique inference on purpose: see docs/attack-cwe-example.md.
+  attribution:
+    profiles: ["ingest"]
+    build: { context: ., dockerfile: Dockerfile.ingest }
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["python", "attack_actor_cve_ingest.py"]
 
   cwe:
     profiles: ["ingest"]
